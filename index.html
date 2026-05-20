@@ -449,9 +449,8 @@ function setSyncStatus(state, msg) {
 
 // ── API calls ──
 async function apiGet(type, month) {
+  // Get all data and filter by month on frontend to avoid date format issues
   let url = API_URL + '?type=' + type + '&cb=' + Date.now();
-  if (month) url += '&month=' + month;
-  // Try with no-cors first for mobile compatibility
   const res = await fetch(url, {
     method: 'GET',
     redirect: 'follow',
@@ -461,7 +460,15 @@ async function apiGet(type, month) {
   const text = await res.text();
   const json = JSON.parse(text);
   if (!json.success) throw new Error(json.error || 'read error');
-  return json.data || [];
+  let data = json.data || [];
+  // Filter by month on frontend if needed
+  if (month && type !== 'staff') {
+    data = data.filter(r => {
+      const rm = String(r.month || '').trim();
+      return rm === month || rm.startsWith(month);
+    });
+  }
+  return data;
 }
 
 async function apiSave(type, record) {
