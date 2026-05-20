@@ -451,7 +451,13 @@ function setSyncStatus(state, msg) {
 async function apiGet(type, month) {
   let url = API_URL + '?type=' + type + '&cb=' + Date.now();
   if (month) url += '&month=' + month;
-  const res = await fetch(url, { redirect: 'follow' });
+  // Try with no-cors first for mobile compatibility
+  const res = await fetch(url, {
+    method: 'GET',
+    redirect: 'follow',
+    mode: 'cors',
+    credentials: 'omit'
+  });
   const text = await res.text();
   const json = JSON.parse(text);
   if (!json.success) throw new Error(json.error || 'read error');
@@ -459,23 +465,32 @@ async function apiGet(type, month) {
 }
 
 async function apiSave(type, record) {
-  const res = await fetch(API_URL, {
-    method: 'POST', redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ type, action: 'save', record })
+  // Use GET with params for better mobile compatibility
+  const params = encodeURIComponent(JSON.stringify({ type, action: 'save', record }));
+  const url = API_URL + '?payload=' + params + '&cb=' + Date.now();
+  const res = await fetch(url, {
+    method: 'GET',
+    redirect: 'follow',
+    mode: 'cors',
+    credentials: 'omit'
   });
-  const json = JSON.parse(await res.text());
+  const text = await res.text();
+  const json = JSON.parse(text);
   if (!json.success) throw new Error(json.error || 'save error');
   return json;
 }
 
 async function apiDelete(type, id) {
-  const res = await fetch(API_URL, {
-    method: 'POST', redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ type, action: 'delete', id })
+  const params = encodeURIComponent(JSON.stringify({ type, action: 'delete', id }));
+  const url = API_URL + '?payload=' + params + '&cb=' + Date.now();
+  const res = await fetch(url, {
+    method: 'GET',
+    redirect: 'follow',
+    mode: 'cors',
+    credentials: 'omit'
   });
-  const json = JSON.parse(await res.text());
+  const text = await res.text();
+  const json = JSON.parse(text);
   if (!json.success) throw new Error(json.error || 'delete error');
 }
 
